@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f4eadb">
+<title>Русский язык — проверка знаний</title>
+<style>
+:root{--ink:#292733;--muted:#77727b;--paper:#fffdf8;--blue:#3977b9;--red:#a93636;--line:#eadfce;--green:#317b58}
+*{box-sizing:border-box}
+body{margin:0;background:#f2e7d6;color:var(--ink);font-family:Arial,Helvetica,sans-serif;line-height:1.5}
+.wrap{max-width:820px;margin:0 auto;padding:24px 16px 48px}
+.panel{background:var(--paper);border-radius:24px;padding:clamp(20px,5vw,38px);box-shadow:0 10px 35px #49351b12}
+.kicker{color:var(--red);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:12px}
+h1{font-size:clamp(27px,6vw,42px);line-height:1.12;margin:10px 0 12px}
+h2{font-size:22px;margin:0 0 8px}
+p{margin:8px 0}
+.en{color:var(--muted);font-size:.94em;margin-top:3px}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:18px;color:var(--muted);font-size:14px}
+.track{height:9px;background:#eee7dc;border-radius:20px;overflow:hidden;margin:12px 0 24px}
+.bar{height:100%;width:0;background:var(--blue);transition:width .25s}
+.tag{display:inline-block;background:#eaf2fa;color:#285d91;padding:6px 11px;border-radius:20px;font-size:13px;font-weight:700;margin-bottom:16px}
+.question{font-size:23px;font-weight:700;line-height:1.3}
+.question-en{font-size:16px;color:var(--muted);margin:7px 0 20px}
+.visual{display:flex;align-items:center;justify-content:center;min-height:160px;background:#fff3d4;border-radius:18px;margin:0 0 20px;font-size:88px}
+.visual svg{width:150px;height:130px}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+.answer{border:2px solid var(--line);border-radius:14px;background:#fff;padding:14px 15px;text-align:left;font-size:16px;cursor:pointer;color:var(--ink);min-height:66px;transition:.15s}
+.answer:hover:not(:disabled){border-color:var(--blue);background:#f2f7fc}
+.answer:disabled{cursor:default}
+.answer.correct{border-color:var(--green);background:#eaf6ef}
+.answer.wrong{border-color:#c64c4c;background:#fff0ef}
+.feedback{margin-top:16px;padding:14px 16px;border-radius:14px;background:#f4f0e9;display:none}
+.feedback.show{display:block}.feedback.good{background:#eaf6ef}.feedback.bad{background:#fff0ef}
+.controls{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:22px}
+.btn{border:0;border-radius:30px;padding:13px 22px;background:var(--red);color:white;font-weight:700;font-size:16px;cursor:pointer}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.center{text-align:center}.bigscore{font-size:54px;font-weight:800;color:var(--red);margin:14px}
+.small{font-size:14px;color:var(--muted)}
+.result-list{text-align:left;margin:24px 0}
+.result-row{padding:10px 0;border-bottom:1px solid var(--line)}
+.hidden{display:none!important}
+.start-icon{font-size:60px;margin:10px 0}
+.pill{display:inline-block;padding:6px 10px;background:#fff0bd;border-radius:20px;margin:4px;font-size:13px}
+@media(max-width:560px){.answers{grid-template-columns:1fr}.question{font-size:21px}.top{font-size:12px}.wrap{padding:12px 10px 28px}.panel{border-radius:18px}}
+</style>
+</head>
+<body>
+<div class="wrap"><main class="panel">
+<section id="start">
+ <div class="kicker">Russian language · Русский язык</div>
+ <h1>Проверим, что ты запомнил?</h1>
+ <p class="en">Let's see what you have learned!</p>
+ <div class="start-icon" aria-hidden="true">📚 🇷🇺</div>
+ <p>25 вопросов по темам, которые мы уже прошли. В каждом вопросе есть русский текст и английский перевод. Выбирай один ответ.</p>
+ <p class="en">25 questions based on the topics we have studied. Every question is shown in Russian and English. Choose one answer.</p>
+ <div style="margin:18px 0"><span class="pill">Местоимения · Pronouns</span><span class="pill">Род · Gender</span><span class="pill">Алфавит · Alphabet</span><span class="pill">Слова · Vocabulary</span></div>
+ <p class="small">Можно пройти заново · You can try again</p>
+ <button class="btn" id="startBtn" style="margin-top:18px">Начать тест · Start quiz</button>
+</section>
+<section id="quiz" class="hidden">
+ <div class="top"><span id="counter"></span><span id="score"></span></div>
+ <div class="track"><div class="bar" id="bar"></div></div>
+ <div class="tag" id="category"></div>
+ <div class="question" id="qRu"></div><div class="question-en" id="qEn"></div>
+ <div class="visual hidden" id="visual" aria-label="Иллюстрация"></div>
+ <div class="answers" id="answers"></div>
+ <div class="feedback" id="feedback" aria-live="polite"></div>
+ <div class="controls"><span class="small" id="hint">Выбери один ответ · Choose one answer</span><button class="btn" id="nextBtn" disabled>Далее · Next</button></div>
+</section>
+<section id="result" class="hidden center">
+ <div class="kicker">Test completed · Тест завершён</div>
+ <h1>Отличная работа!</h1>
+ <p class="en">You have finished the quiz.</p>
+ <div class="bigscore" id="finalScore">0/25</div>
+ <h2 id="resultTitle"></h2><p class="en" id="resultText"></p>
+ <div class="result-list" id="breakdown"></div>
+ <button class="btn" id="restartBtn">Пройти ещё раз · Try again</button>
+</section>
+</main></div>
+<script>
+"use strict";
+const questions = [
+{cat:"Местоимения · Pronouns",ru:"Какое местоимение заменяет имя Алекс?",en:"Which pronoun can replace the name Alex?",a:["Он","Она","Оно","Они"],c:0,why:"Алекс — мужчина, поэтому используем «он». / Alex is male, so we use «он»."},
+{cat:"Местоимения · Pronouns",ru:"Как сказать «I» по-русски?",en:"How do you say “I” in Russian?",a:["Ты","Я","Мы","Вы"],c:1,why:"«Я» означает человека, который говорит. / «Я» means the person who is speaking."},
+{cat:"Местоимения · Pronouns",ru:"Какое местоимение используют, обращаясь к одному человеку неформально?",en:"Which pronoun do you use when speaking informally to one person?",a:["Вы","Мы","Ты","Они"],c:2,why:"«Ты» — обращение к одному человеку в неформальной ситуации. / «Ты» is informal and used for one person."},
+{cat:"Местоимения · Pronouns",ru:"Какое местоимение подходит для нескольких людей?",en:"Which pronoun is used for several people?",a:["Она","Оно","Он","Они"],c:3,why:"«Они» — местоимение множественного числа. / «Они» is a plural pronoun."},
+{cat:"Местоимения · Pronouns",ru:"Какое местоимение можно вежливо использовать для одного человека?",en:"Which pronoun can be used politely for one person?",a:["Ты","Вы","Мы","Я"],c:1,why:"«Вы» используют при вежливом обращении к одному человеку. / «Вы» can be polite when addressing one person."},
+{cat:"Род · Gender",ru:"Какого рода слово «стол»?",en:"What grammatical gender is the word “стол”?",a:["Женский","Средний","Мужской","Множественное число"],c:2,why:"«Стол» заканчивается на согласную и относится к мужскому роду. / «Стол» ends in a consonant and is masculine."},
+{cat:"Род · Gender",ru:"Какого рода слово «книга»?",en:"What grammatical gender is the word “книга”?",a:["Женский","Мужской","Средний","Множественное число"],c:0,why:"«Книга» заканчивается на -а и относится к женскому роду. / «Книга» ends in -а and is feminine."},
+{cat:"Род · Gender",ru:"Какого рода слово «окно»?",en:"What grammatical gender is the word “окно”?",a:["Мужской","Женский","Средний","Множественное число"],c:2,why:"«Окно» заканчивается на -о и относится к среднему роду. / «Окно» ends in -о and is neuter."},
+{cat:"Род · Gender",ru:"Какое местоимение подходит к слову «собака»?",en:"Which pronoun matches the word “собака”?",a:["Он","Она","Оно","Они"],c:1,why:"Слово «собака» женского рода, поэтому — «она». / «Собака» is grammatically feminine, so use «она»."},
+{cat:"Род · Gender",ru:"Какое местоимение подходит к слову «яблоко»?",en:"Which pronoun matches the word “яблоко»?",a:["Оно","Он","Она","Они"],c:0,why:"«Яблоко» — средний род, поэтому используем «оно». / «Яблоко» is neuter, so use «оно»."},
+{cat:"Алфавит · Alphabet",ru:"Сколько гласных букв в русском алфавите?",en:"How many vowel letters are there in the Russian alphabet?",a:["5","10","21","33"],c:1,why:"В русском алфавите 10 гласных букв. / The Russian alphabet has 10 vowel letters."},
+{cat:"Алфавит · Alphabet",ru:"Какая из этих букв — гласная?",en:"Which of these letters is a vowel?",a:["Б","М","О","Т"],c:2,why:"О — гласная буква. / О is a vowel letter."},
+{cat:"Алфавит · Alphabet",ru:"Какая из этих букв — согласная?",en:"Which of these letters is a consonant?",a:["А","У","И","К"],c:3,why:"К — согласная буква. / К is a consonant letter."},
+{cat:"Алфавит · Alphabet",ru:"Что происходит с воздухом при произнесении гласного звука?",en:"What happens to the airflow when a vowel sound is pronounced?",a:["Воздух выходит свободно","Воздух полностью останавливается","Губы всегда сомкнуты","Язык всегда касается зубов"],c:0,why:"При произнесении гласных воздух проходит свободно. / Air flows freely when pronouncing vowels."},
+{cat:"Алфавит · Alphabet",ru:"Какие две буквы сами по себе не обозначают звуков?",en:"Which two letters do not represent sounds by themselves?",a:["А и О","Ь и Ъ","Е и Ё","Б и В"],c:1,why:"Мягкий знак Ь и твёрдый знак Ъ сами не обозначают звуков. / The soft sign Ь and hard sign Ъ have no sounds of their own."},
+{cat:"Алфавит · Alphabet",ru:"Что обычно показывает мягкий знак Ь?",en:"What does the soft sign Ь usually indicate?",a:["Что слово во множественном числе","Что нужно сделать паузу","Что предыдущий согласный произносится мягко","Что буква гласная"],c:2,why:"В некоторых словах Ь показывает мягкость предыдущего согласного. / In some words, Ь shows that the previous consonant is soft."},
+{cat:"Алфавит · Alphabet",ru:"Для чего используется твёрдый знак Ъ?",en:"What is the hard sign Ъ used for?",a:["Чтобы сделать согласный мягким","Чтобы обозначить ударение","Чтобы показать множественное число","Чтобы отделить согласный от следующей гласной Е, Ё, Ю или Я"],c:3,why:"Ъ разделяет согласный и следующую за ним Е, Ё, Ю или Я. / Ъ separates a consonant from the following Е, Ё, Ю or Я."},
+{cat:"Алфавит · Alphabet",ru:"В слове «мяч» звук М — твёрдый или мягкий?",en:"In the word “мяч”, is the М sound hard or soft?",a:["Мягкий","Твёрдый","Гласный","Звука М нет"],c:0,why:"В слове «мяч» звук М мягкий. / The М sound in «мяч» is soft."},
+{cat:"Алфавит · Alphabet",ru:"В слове «мал» звук М — твёрдый или мягкий?",en:"In the word “мал”, is the М sound hard or soft?",a:["Мягкий","Твёрдый","Гласный","Звука М нет"],c:1,why:"В слове «мал» звук М твёрдый. / The М sound in «мал» is hard."},
+{cat:"Слова · Vocabulary",ru:"Как переводится слово «кровать»?",en:"What does the word “кровать” mean?",a:["Chair","Bed","Table","Door"],c:1,why:"«Кровать» означает bed. / «Кровать» means bed."},
+{cat:"Слова · Vocabulary",ru:"Как по-русски будет “water”?",en:"How do you say “water” in Russian?",a:["Еда","Небо","Вода","Солнце"],c:2,why:"Water — это «вода». / Water in Russian is «вода»."},
+{cat:"Слова · Vocabulary",ru:"Что означает слово «уши»?",en:"What does the word “уши” mean?",a:["Eyes","Ears","Hands","Feet"],c:1,why:"«Уши» — это ears. Слово стоит во множественном числе. / «Уши» means ears and is plural."},
+{cat:"Картинка · Picture",ru:"Что изображено на картинке?",en:"What is shown in the picture?",pic:"⚽",a:["Мяч","Яблоко","Солнце","Окно"],c:0,why:"Это мяч — ball. / The picture shows a ball."},
+{cat:"Картинка · Picture",ru:"Что изображено на картинке?",en:"What is shown in the picture?",pic:"🍌",a:["Луна","Карандаш","Банан","Книга"],c:2,why:"Это банан — banana. / The picture shows a banana."},
+{cat:"Картинка · Picture",ru:"Что изображено на картинке?",en:"What is shown in the picture?",pic:"☕",a:["Вода","Чашка","Дверь","Телефон"],c:1,why:"Это чашка — cup. Новое слово: «чашка». / The picture shows a cup. New word: «чашка»."}
+];
+let index=0,score=0,answered=false,categoryScores={};
+const $=id=>document.getElementById(id);
+$("startBtn").addEventListener("click",()=>{$("start").classList.add("hidden");$("quiz").classList.remove("hidden");render()});
+function render(){
+ const q=questions[index];answered=false;
+ $("counter").textContent=`Вопрос ${index+1} из ${questions.length} · Question ${index+1} of ${questions.length}`;
+ $("score").textContent=`Баллы: ${score} · Score: ${score}`;
+ $("bar").style.width=(index/questions.length*100)+"%";
+ $("category").textContent=q.cat;$("qRu").textContent=q.ru;$("qEn").textContent=q.en;
+ const visual=$("visual");
+ if(q.pic){visual.textContent=q.pic;visual.classList.remove("hidden")}else{visual.classList.add("hidden")}
+ $("feedback").className="feedback";$("feedback").textContent="";
+ $("nextBtn").disabled=true;$("nextBtn").textContent=index===questions.length-1?"Результат · Results":"Далее · Next";
+ $("hint").textContent="Выбери один ответ · Choose one answer";
+ $("answers").replaceChildren();
+ q.a.forEach((answer,i)=>{
+   const b=document.createElement("button");b.type="button";b.className="answer";b.textContent=answer;
+   b.addEventListener("click",()=>choose(i));$("answers").appendChild(b);
+ });
+}
+function choose(choice){
+ if(answered)return;answered=true;const q=questions[index];const buttons=[...$("answers").children];const ok=choice===q.c;
+ if(ok)score++;
+ if(!categoryScores[q.cat])categoryScores[q.cat]={right:0,total:0};
+ categoryScores[q.cat].total++;if(ok)categoryScores[q.cat].right++;
+ buttons.forEach((b,i)=>{b.disabled=true;if(i===q.c)b.classList.add("correct");else if(i===choice)b.classList.add("wrong")});
+ $("score").textContent=`Баллы: ${score} · Score: ${score}`;
+ const f=$("feedback");f.className="feedback show "+(ok?"good":"bad");
+ const heading=document.createElement("strong");heading.textContent=ok?"Правильно! · Correct!":"Неверно. · Not quite.";
+ const explanation=document.createElement("div");explanation.textContent=q.why;
+ f.replaceChildren(heading,explanation);
+ $("nextBtn").disabled=false;
+ $("hint").textContent=ok?"Так держать! · Well done!":"Запомни правильный ответ. · Remember the correct answer.";
+}
+$("nextBtn").addEventListener("click",()=>{if(index<questions.length-1){index++;render()}else finish()});
+function finish(){
+ $("quiz").classList.add("hidden");$("result").classList.remove("hidden");$("bar").style.width="100%";
+ $("finalScore").textContent=`${score}/${questions.length}`;
+ let title,desc;
+ if(score>=22){title="Превосходно!";desc="You remember almost everything. Keep practising!"}
+ else if(score>=17){title="Очень хорошо!";desc="You have a good foundation. Review a few tricky topics."}
+ else if(score>=12){title="Хорошее начало!";desc="Keep practising and repeat the questions you found difficult."}
+ else{title="Продолжаем учиться!";desc="That is what practice is for. Review the lesson and try again."}
+ $("resultTitle").textContent=title;$("resultText").textContent=desc;
+ const breakdown=$("breakdown");breakdown.replaceChildren();
+ Object.entries(categoryScores).forEach(([name,data])=>{
+   const row=document.createElement("div");row.className="result-row";
+   const strong=document.createElement("strong");strong.textContent=name;
+   const detail=document.createElement("div");detail.className="small";detail.textContent=`${data.right} / ${data.total} правильных ответов · correct answers`;
+   row.append(strong,detail);breakdown.appendChild(row);
+ });
+}
+$("restartBtn").addEventListener("click",()=>{index=0;score=0;categoryScores={};$("result").classList.add("hidden");$("quiz").classList.remove("hidden");render()});
+</script>
+</body>
+</html>
